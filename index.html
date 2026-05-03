@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>马卡龙英语：衣物挑战</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --m-pink: #FFD1DC;
+            --m-blue: #AEC6CF;
+            --m-green: #B3E5BE;
+            --m-yellow: #FFF9C4;
+            --m-purple: #C3B1E1;
+            --m-orange: #FFD8B1;
+        }
+        body {
+            font-family: 'Nunito', 'ZCOOL KuaiLe', sans-serif;
+            background-color: #FDFCF0;
+            overflow-y: auto;
+            min-height: 100vh;
+            touch-action: pan-y;
+        }
+        .macaron-card {
+            background: white;
+            border: 6px solid var(--m-pink);
+            border-radius: 30px;
+            box-shadow: 0 8px 0 var(--m-pink);
+        }
+        .progress-container {
+            height: 10px;
+            background: #EEE;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #DDD;
+        }
+        .emoji-box {
+            font-size: 4.5rem;
+            width: 120px;
+            height: 120px;
+            background: #F8FAFC;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid var(--m-blue);
+            margin-bottom: 1rem;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .letter-slot {
+            width: 28px;
+            height: 38px;
+            border: 2px solid var(--m-pink);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: bold;
+            background: white;
+            box-shadow: 0 3px 0 var(--m-pink);
+        }
+        .letter-slot.space { border: none; box-shadow: none; width: 10px; }
+        .letter-slot.dash { border: none; box-shadow: none; width: 15px; }
+        .letter-slot.active { border-color: var(--m-blue); background: #F0F9FF; transform: scale(1.05); }
+        
+        .key-btn {
+            background: white;
+            border: 1px solid #DDD;
+            border-bottom: 3px solid #BBB;
+            border-radius: 6px;
+            padding: 10px 0;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            user-select: none;
+        }
+        .key-btn:active { transform: translateY(1px); border-bottom-width: 1px; }
+
+        @keyframes cheer {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1) rotate(3deg); }
+        }
+        .animate-cheer { animation: cheer 0.5s ease-in-out infinite; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out 2; }
+
+        .modal-overlay {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center py-8 px-4">
+
+    <div id="game-container" class="w-full max-w-md relative">
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-10">
+            <h1 class="text-4xl font-bold mb-10 text-pink-400 tracking-tight">我的漂亮衣橱 👗</h1>
+            <div class="macaron-card p-8 space-y-5">
+                <button onclick="startGame(1)" class="w-full py-5 bg-pink-100 rounded-3xl text-xl font-bold text-gray-700 border-b-8 border-pink-200 active:scale-95 transition-transform">🍦 第1关：看图识词</button>
+                <button onclick="startGame(2)" class="w-full py-5 bg-blue-100 rounded-3xl text-xl font-bold text-gray-700 border-b-8 border-blue-200 active:scale-95 transition-transform">🍭 第2关：单词拼写</button>
+                <button onclick="startGame(3)" class="w-full py-5 bg-orange-100 rounded-3xl text-xl font-bold text-gray-700 border-b-8 border-orange-200 active:scale-95 transition-transform">🍰 第3关：句子重组</button>
+            </div>
+            <p class="mt-8 text-gray-400 text-sm italic">挑战 10 个衣物常用词汇</p>
+        </div>
+
+        <!-- Game Play -->
+        <div id="game-play" class="hidden pb-20">
+            <div class="flex justify-between items-center mb-2 px-1">
+                <button onclick="showExitConfirm()" class="p-2 text-gray-400 hover:text-pink-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 0118 0z" /></svg>
+                </button>
+                <div class="flex flex-col items-end">
+                    <span id="level-indicator" class="text-[10px] font-black text-blue-300 uppercase tracking-widest">Level 1</span>
+                    <span id="progress-text" class="text-[10px] font-bold text-gray-400">0 / 10</span>
+                </div>
+            </div>
+            
+            <div class="progress-container mb-4">
+                <div id="progress-fill" class="h-full bg-green-400 w-0 transition-all duration-500"></div>
+            </div>
+
+            <div class="flex justify-between items-center mb-4 px-1">
+                <div class="bg-yellow-100 px-4 py-1 rounded-full font-bold text-yellow-600 text-xs shadow-sm">得分: <span id="score">0</span></div>
+                <div id="stopwatch" class="font-mono font-bold text-gray-400 text-xs">00:00</div>
+            </div>
+
+            <div id="question-card" class="macaron-card p-5 flex flex-col items-center min-h-[440px]">
+                <div id="emoji-display" class="emoji-box">✨</div>
+                <div id="chinese-hint" class="text-xl font-bold text-gray-700 mb-6 text-center leading-tight">...</div>
+
+                <div id="options-area" class="w-full space-y-3 hidden"></div>
+                <div id="spelling-area" class="w-full hidden">
+                    <div id="slots-container" class="flex flex-wrap justify-center gap-1.5 mb-8"></div>
+                </div>
+                <div id="reorder-area" class="w-full hidden">
+                    <div id="sentence-preview" class="min-h-[90px] border-4 border-dashed border-blue-100 rounded-2xl p-3 flex flex-wrap gap-2 bg-blue-50/50 mb-4"></div>
+                    <div id="word-pool" class="flex flex-wrap justify-center gap-2"></div>
+                </div>
+                
+                <button id="audio-btn" onclick="playAudio()" class="mt-auto p-4 bg-purple-50 rounded-full text-purple-400 hover:bg-purple-100 transition-colors shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+                </button>
+            </div>
+
+            <!-- Keyboard -->
+            <div id="keyboard" class="hidden mt-4 grid grid-cols-10 gap-1.5 bg-gray-200 p-2 rounded-2xl shadow-inner"></div>
+        </div>
+
+        <!-- Result Modal -->
+        <div id="result-modal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-6 overflow-y-auto">
+            <div class="macaron-card w-full max-w-xs p-8 text-center bg-white my-auto">
+                <div class="text-6xl mb-4 animate-cheer">🏆</div>
+                <h2 class="text-2xl font-bold text-pink-500 mb-2">太棒了！</h2>
+                <p class="text-gray-500 mb-6" id="modal-msg">挑战已完成</p>
+                <div class="text-4xl font-black text-yellow-500 mb-8" id="modal-score">0</div>
+                
+                <div class="space-y-3">
+                    <button id="next-lv-btn" class="w-full py-4 bg-green-400 text-white rounded-2xl font-bold shadow-lg border-b-4 border-green-600 active:scale-95 transition-all">下一关</button>
+                    <button onclick="backToMenu()" class="w-full py-4 bg-gray-100 text-gray-500 rounded-2xl font-bold border-b-4 border-gray-300 active:scale-95 transition-all">回到主菜单</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Exit Confirm Modal -->
+        <div id="exit-modal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50 p-6">
+            <div class="bg-white rounded-3xl p-8 text-center max-w-xs w-full shadow-2xl">
+                <h3 class="text-xl font-bold text-gray-700 mb-4">退出挑战？</h3>
+                <p class="text-gray-400 mb-8">进度将不会保存哦~</p>
+                <div class="flex flex-col gap-3">
+                    <button onclick="backToMenu()" class="w-full py-4 bg-pink-100 text-pink-500 rounded-2xl font-bold transition-colors hover:bg-pink-200">确定退出</button>
+                    <button onclick="closeExitConfirm()" class="w-full py-4 bg-gray-800 text-white rounded-2xl font-bold">继续学习</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const wordData = [
+            { en: "jeans", zh: "牛仔裤", emoji: "👖", sentence: "I like wearing blue jeans." },
+            { en: "sweater", zh: "毛衣", emoji: "🧶", sentence: "Put on your warm sweater." },
+            { en: "jacket", zh: "夹克", emoji: "🧥", sentence: "It's cold, wear a jacket." },
+            { en: "skirt", zh: "短裙", emoji: "👗", sentence: "She is wearing a pink skirt." },
+            { en: "shorts", zh: "短裤", emoji: "🩳", sentence: "I wear shorts in summer." },
+            { en: "caps", zh: "帽子", emoji: "🧢", sentence: "We need some baseball caps." },
+            { en: "shoes", zh: "鞋子", emoji: "👟", sentence: "Clean your shoes before going out." },
+            { en: "socks", zh: "袜子", emoji: "🧦", sentence: "Where is my other socks?" },
+            { en: "T-shirt", zh: "T恤", emoji: "👕", sentence: "He has a white T-shirt." },
+            { en: "trousers", zh: "长裤", emoji: "👖", sentence: "These trousers are too long." }
+        ];
+
+        let mode = 1, index = 0, score = 0, shuffled = [], spellInput = "", timer = 0, timerInterval;
+
+        function backToMenu() {
+            if(timerInterval) clearInterval(timerInterval);
+            document.getElementById('game-play').classList.add('hidden');
+            document.getElementById('result-modal').classList.add('hidden');
+            document.getElementById('exit-modal').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            index = 0; score = 0; timer = 0;
+            document.getElementById('stopwatch').innerText = "00:00";
+            window.scrollTo(0, 0);
+        }
+
+        function startGame(m) {
+            mode = m; index = 0; score = 0; timer = 0;
+            shuffled = [...wordData].sort(() => Math.random() - 0.5);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-play').classList.remove('hidden');
+            document.getElementById('result-modal').classList.add('hidden');
+            document.getElementById('exit-modal').classList.add('hidden');
+            document.getElementById('level-indicator').innerText = `Level ${m}`;
+            window.scrollTo(0, 0);
+            if(timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timer++;
+                let min = Math.floor(timer/60).toString().padStart(2,'0');
+                let sec = (timer%60).toString().padStart(2,'0');
+                document.getElementById('stopwatch').innerText = `${min}:${sec}`;
+            }, 1000);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (index >= shuffled.length) return showSuccessModal();
+            const cur = shuffled[index];
+            document.getElementById('score').innerText = score;
+            document.getElementById('emoji-display').innerText = cur.emoji;
+            document.getElementById('chinese-hint').innerText = cur.zh;
+            const progress = (index / shuffled.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+            document.getElementById('progress-text').innerText = `${index + 1} / ${shuffled.length}`;
+            document.getElementById('options-area').classList.add('hidden');
+            document.getElementById('spelling-area').classList.add('hidden');
+            document.getElementById('reorder-area').classList.add('hidden');
+            document.getElementById('keyboard').classList.add('hidden');
+
+            if (mode === 1) {
+                document.getElementById('options-area').classList.remove('hidden');
+                renderOptions(cur.en);
+            } else if (mode === 2) {
+                document.getElementById('spelling-area').classList.remove('hidden');
+                document.getElementById('keyboard').classList.remove('hidden');
+                initSpelling(cur.en);
+            } else {
+                document.getElementById('reorder-area').classList.remove('hidden');
+                initReorder(cur.sentence);
+            }
+            playAudio();
+        }
+
+        function renderOptions(correct) {
+            const area = document.getElementById('options-area');
+            area.innerHTML = "";
+            let opts = [correct];
+            while(opts.length < 3) {
+                let r = wordData[Math.floor(Math.random()*wordData.length)].en;
+                if(!opts.includes(r)) opts.push(r);
+            }
+            opts.sort(() => Math.random() - 0.5).forEach(o => {
+                const btn = document.createElement('button');
+                btn.className = "w-full py-4 px-4 bg-white border-2 border-gray-100 rounded-2xl font-bold text-gray-600 active:scale-95 transition-all text-lg shadow-sm";
+                btn.innerText = o;
+                btn.onclick = () => {
+                    if(o === correct) { score += 10; index++; loadQuestion(); }
+                    else {
+                        btn.classList.add('animate-shake', 'border-red-200');
+                        setTimeout(() => btn.classList.remove('animate-shake'), 400);
+                    }
+                };
+                area.appendChild(btn);
+            });
+        }
+
+        function initSpelling(word) {
+            spellInput = "";
+            const container = document.getElementById('slots-container');
+            container.innerHTML = "";
+            for(let i=0; i<word.length; i++) {
+                const slot = document.createElement('div');
+                if (word[i] === " ") slot.className = "letter-slot space";
+                else if (word[i] === "-") {
+                    slot.className = "letter-slot dash";
+                    slot.innerText = "-";
+                }
+                else slot.className = "letter-slot";
+                slot.id = `slot-${i}`;
+                container.appendChild(slot);
+            }
+            
+            // 跳过连字符的输入逻辑
+            let firstInputIdx = 0;
+            if(word[0] === "-") firstInputIdx = 1;
+            
+            updateSlotHighlight();
+            initKeyboard();
+        }
+
+        function initKeyboard() {
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = "";
+            "QWERTYUIOPASDFGHJKLZXCVBNM".split("").forEach(l => {
+                const b = document.createElement('div');
+                b.className = "key-btn";
+                b.innerText = l;
+                b.onclick = () => handleInput(l);
+                kb.appendChild(b);
+            });
+            
+            const back = document.createElement('div');
+            back.className = "key-btn col-span-5 bg-yellow-50 text-yellow-600 border-yellow-200";
+            back.innerHTML = "DEL ←";
+            back.onclick = handleBackspace;
+            kb.appendChild(back);
+
+            const reset = document.createElement('div');
+            reset.className = "key-btn col-span-5 bg-red-50 text-red-400 border-red-200";
+            reset.innerText = "RESET 重写";
+            reset.onclick = () => initSpelling(shuffled[index].en);
+            kb.appendChild(reset);
+        }
+
+        function handleInput(l) {
+            const target = shuffled[index].en.toUpperCase();
+            
+            if(spellInput.length < target.length) {
+                // 如果当前位置是连字符，直接跳过到下一个
+                if(target[spellInput.length] === "-") {
+                    spellInput += "-";
+                }
+
+                const slot = document.getElementById(`slot-${spellInput.length}`);
+                if(slot) slot.innerText = l;
+                spellInput += l;
+                
+                // 再次检查下一个是否是连字符，以便高亮正确位置
+                let checkNext = spellInput.length;
+                while(checkNext < target.length && (target[checkNext] === "-" || target[checkNext] === " ")) {
+                    checkNext++;
+                }
+
+                updateSlotHighlight(checkNext);
+                
+                if(spellInput.length >= target.length) {
+                    if(spellInput === target) { 
+                        score += 20; 
+                        setTimeout(() => { index++; loadQuestion(); }, 400); 
+                    } else {
+                        document.getElementById('question-card').classList.add('animate-shake');
+                        setTimeout(() => { 
+                            document.getElementById('question-card').classList.remove('animate-shake'); 
+                            initSpelling(shuffled[index].en); 
+                        }, 500);
+                    }
+                }
+            }
+        }
+
+        function handleBackspace() {
+            if(spellInput.length === 0) return;
+            const target = shuffled[index].en.toUpperCase();
+            
+            // 如果删掉的是普通字母后的连字符，要一起删掉
+            spellInput = spellInput.slice(0, -1);
+            while(spellInput.length > 0 && target[spellInput.length-1] === "-") {
+                spellInput = spellInput.slice(0, -1);
+            }
+            
+            for(let i=0; i<target.length; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                if (i >= spellInput.length && target[i] !== "-") {
+                    slot.innerText = "";
+                }
+            }
+            updateSlotHighlight();
+        }
+
+        function updateSlotHighlight(forceIdx) {
+            document.querySelectorAll('.letter-slot').forEach(s => s.classList.remove('active'));
+            const target = shuffled[index].en;
+            let idx = forceIdx !== undefined ? forceIdx : spellInput.length;
+            
+            // 跳过连字符高亮
+            while(idx < target.length && (target[idx] === "-" || target[idx] === " ")) {
+                idx++;
+            }
+
+            const next = document.getElementById(`slot-${idx}`);
+            if(next) next.classList.add('active');
+        }
+
+        let selectedWords = [];
+        function initReorder(sentence) {
+            selectedWords = [];
+            const pool = document.getElementById('word-pool');
+            const preview = document.getElementById('sentence-preview');
+            pool.innerHTML = ""; preview.innerHTML = "";
+            
+            let cleanWords = sentence.replace(/[.?!]/g, "").split(" ");
+            cleanWords.sort(() => Math.random() - 0.5).forEach(w => {
+                const b = document.createElement('button');
+                b.className = "px-4 py-2 bg-white border-2 border-orange-100 rounded-xl font-bold text-gray-500 text-sm shadow-sm";
+                b.innerText = w;
+                b.onclick = () => {
+                    if(b.disabled) return;
+                    b.disabled = true; b.classList.add('opacity-20');
+                    selectedWords.push({word: w, btn: b});
+                    renderPreview();
+                    checkSentence();
+                };
+                pool.appendChild(b);
+            });
+        }
+
+        function renderPreview() {
+            const p = document.getElementById('sentence-preview');
+            p.innerHTML = "";
+            selectedWords.forEach((obj, i) => {
+                const s = document.createElement('span');
+                s.className = "bg-blue-400 text-white px-3 py-1.5 rounded-lg font-bold text-sm cursor-pointer";
+                s.innerText = obj.word;
+                s.onclick = () => {
+                    obj.btn.disabled = false; obj.btn.classList.remove('opacity-20');
+                    selectedWords.splice(i, 1);
+                    renderPreview();
+                };
+                p.appendChild(s);
+            });
+        }
+
+        function checkSentence() {
+            const target = shuffled[index].sentence.replace(/[.?!,]/g, "").toLowerCase();
+            const current = selectedWords.map(o => o.word.replace(/[,]/g, "")).join(" ").toLowerCase();
+            if(current === target) {
+                score += 30;
+                playAudio(shuffled[index].sentence);
+                setTimeout(() => { index++; loadQuestion(); }, 1200);
+            }
+        }
+
+        function playAudio(customText) {
+            const text = customText || (mode === 3 ? shuffled[index].sentence : shuffled[index].en);
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.9;
+            speechSynthesis.speak(u);
+        }
+
+        function showSuccessModal() {
+            if(timerInterval) clearInterval(timerInterval);
+            document.getElementById('progress-fill').style.width = `100%`;
+            document.getElementById('progress-text').innerText = `${shuffled.length} / ${shuffled.length}`;
+            const modal = document.getElementById('result-modal');
+            document.getElementById('modal-msg').innerText = `你完成了第${mode}关挑战！`;
+            document.getElementById('modal-score').innerText = score;
+            const nextBtn = document.getElementById('next-lv-btn');
+            if (mode < 3) {
+                nextBtn.innerText = `下一关 (Level ${mode+1})`;
+                nextBtn.onclick = () => startGame(mode + 1);
+                nextBtn.style.display = "block";
+            } else {
+                nextBtn.style.display = "none";
+            }
+            modal.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function showExitConfirm() { document.getElementById('exit-modal').classList.remove('hidden'); }
+        function closeExitConfirm() { document.getElementById('exit-modal').classList.add('hidden'); }
+    </script>
+</body>
+</html>
